@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ticket Sale dApp · FHV 2026</title>
+<title>Ticket Sale dApp</title>
 <style>
   body { font-family: Arial, Helvetica, sans-serif; background: #f4f6f8; color: #1c2733; margin: 0; }
   main { max-width: 720px; margin: 32px auto; padding: 0 16px; }
@@ -40,7 +40,7 @@
   <div id="warning"></div>
 
   <section>
-    <h2>1 · The sale</h2>
+    <h2>The sale</h2>
     <div class="big"><span id="left">…</span> <small>of <span id="max">…</span> seats free</small></div>
     <div class="bar"><div id="barFill"></div></div>
     <div class="row"><span>Price per ticket</span><span id="price">…</span></div>
@@ -50,7 +50,7 @@
   </section>
 
   <section>
-    <h2>2 · Your wallet</h2>
+    <h2>Your wallet</h2>
     <div class="row"><span>Account</span><span id="account" class="mono">not connected</span></div>
     <div class="row"><span>Network</span><span id="network">…</span></div>
     <div class="row"><span>Your ticket</span><span id="mine">–</span></div>
@@ -58,31 +58,29 @@
   </section>
 
   <section>
-    <h2>3 · Buy or return</h2>
+    <h2>Buy or return</h2>
     <button id="buyBtn" disabled>Buy ticket</button>
     <button id="returnBtn" class="secondary" disabled>Return ticket (refund)</button>
     <div id="status"></div>
   </section>
 
   <section id="owner">
-    <h2>4 · Owner only</h2>
+    <h2>Owner only</h2>
     <p class="sub" style="margin:0">Only the account that deployed the contract sees this section. The contract checks it again.</p>
     <button id="endBtn" class="secondary">End sale</button>
     <button id="withdrawBtn" class="secondary">Withdraw money</button>
   </section>
 
   <section>
-    <h2>5 · Live activity</h2>
+    <h2>Live activity</h2>
     <ul id="activity"><li class="note">Loading …</li></ul>
   </section>
 </main>
 
-<!-- The same ethers.js library that we used in the Hardhat console -->
 <script src="ethers.umd.min.js"></script>
 <script>
-// ---------------------------------------------------------------------------
-// 1. What the page needs to know about the contract: its ADDRESS and its ABI
-// ---------------------------------------------------------------------------
+
+// What the page needs to know about the contract: its ADDRESS and its ABI
 const CONTRACT = "0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702";
 const HISTORY_FROM_BLOCK = 12243000; // shortly before the deployment, for the activity list
 
@@ -121,9 +119,7 @@ function showStatus(html, isError = false) {
   $("status").className = isError ? "error" : "";
 }
 
-// ---------------------------------------------------------------------------
-// 2. Connection: MetaMask injects window.ethereum (no keys in this page)
-// ---------------------------------------------------------------------------
+// Connection: MetaMask injects window.ethereum (no keys in this page)
 function getProvider() {
   if (!window.ethereum) {
     $("warning").style.display = "block";
@@ -144,9 +140,7 @@ async function onSepolia() {
   return ok;
 }
 
-// ---------------------------------------------------------------------------
-// 3. READ the current state (free calls, no signature needed)
-// ---------------------------------------------------------------------------
+// READ the current state (free calls, no signature needed)
 async function refresh() {
   try {
     if (!(await onSepolia())) return;
@@ -181,9 +175,7 @@ async function refresh() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 4. CONNECT the wallet (MetaMask asks the user for permission)
-// ---------------------------------------------------------------------------
+// CONNECT the wallet (MetaMask asks the user for permission)
 async function connect() {
   try {
     signer = await getProvider().getSigner();
@@ -197,9 +189,7 @@ async function connect() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 5. WRITE: send a transaction, wait for the block, show the result
-// ---------------------------------------------------------------------------
+// WRITE: send a transaction, wait for the block, show the result
 async function send(label, action) {
   for (const id of ["buyBtn", "returnBtn", "endBtn", "withdrawBtn"]) $(id).disabled = true;
   try {
@@ -216,9 +206,7 @@ async function send(label, action) {
   await refresh();
 }
 
-// ---------------------------------------------------------------------------
-// 6. LIVE ACTIVITY: past events once, then new events as they happen
-// ---------------------------------------------------------------------------
+// LIVE ACTIVITY: past events once, then new events as they happen
 const seen = new Set(); // events already shown (history and live listener can overlap)
 
 function addActivity(html, isNote = false, key = null) {
@@ -262,9 +250,7 @@ async function startActivity() {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 7. Wire up the page
-// ---------------------------------------------------------------------------
 $("contractLink").textContent = short(address);
 $("contractLink").href = "https://sepolia.etherscan.io/address/" + address;
 $("connectBtn").onclick = connect;
