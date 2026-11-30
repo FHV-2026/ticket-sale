@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Sale dApp · FHV 2026</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; background: #f4f6f8; color: #1c2733; margin: 0; }
+  main { max-width: 720px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: #5b6b7b; margin: 0 0 20px; }
+  section { background: #fff; border: 1px solid #d9e0e7; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: #5b6b7b; margin: 0 0 12px; }
+  .mono { font-family: Menlo, Consolas, monospace; font-size: 13px; }
+  button { padding: 10px 16px; font-size: 15px; border: 0; border-radius: 6px; background: #0b6e4f; color: #fff; cursor: pointer; margin: 10px 8px 0 0; }
+  button.secondary { background: #33475b; }
+  button:disabled { background: #b9c4cf; cursor: not-allowed; }
+  .big { font-size: 40px; font-weight: bold; }
+  .big small { font-size: 18px; font-weight: normal; color: #5b6b7b; }
+  .bar { height: 12px; background: #e6ebf0; border-radius: 6px; overflow: hidden; margin: 8px 0 12px; }
+  .bar > div { height: 100%; width: 0; background: #0b6e4f; transition: width .4s; }
+  .row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 4px 0; }
+  .row > span:first-child { color: #5b6b7b; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 13px; background: #e3f3ec; color: #0b6e4f; }
+  .pill.closed { background: #fde8e6; color: #b3261e; }
+  #status { min-height: 22px; font-size: 14px; margin-top: 12px; word-break: break-word; }
+  #status.error { color: #b3261e; }
+  #warning { display: none; background: #fff4e0; border: 1px solid #e5a93d; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+  #owner { display: none; border-color: #e5a93d; }
+  #activity { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  #activity li { padding: 5px 0; border-bottom: 1px solid #eef1f4; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ticket Sale dApp</h1>
+  <p class="sub">Buy a seat with MetaMask on Sepolia. One ticket per address, full refund while the sale is open.</p>
+
+  <div id="warning"></div>
+
+  <section>
+    <h2>1 · The sale</h2>
+    <div class="big"><span id="left">…</span> <small>of <span id="max">…</span> seats free</small></div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="row"><span>Price per ticket</span><span id="price">…</span></div>
+    <div class="row"><span>Status</span><span id="state">…</span></div>
+    <div class="row"><span>Money in the contract</span><span id="balance">…</span></div>
+    <div class="row"><span>Contract</span><a id="contractLink" class="mono" target="_blank">…</a></div>
+  </section>
+
+  <section>
+    <h2>2 · Your wallet</h2>
+    <div class="row"><span>Account</span><span id="account" class="mono">not connected</span></div>
+    <div class="row"><span>Network</span><span id="network">…</span></div>
+    <div class="row"><span>Your ticket</span><span id="mine">–</span></div>
+    <button id="connectBtn">Connect MetaMask</button>
+  </section>
+
+  <section>
+    <h2>3 · Buy or return</h2>
+    <button id="buyBtn" disabled>Buy ticket</button>
+    <button id="returnBtn" class="secondary" disabled>Return ticket (refund)</button>
+    <div id="status"></div>
+  </section>
+
+  <section id="owner">
+    <h2>4 · Owner only</h2>
+    <p class="sub" style="margin:0">Only the account that deployed the contract sees this section. The contract checks it again.</p>
+    <button id="endBtn" class="secondary">End sale</button>
+    <button id="withdrawBtn" class="secondary">Withdraw money</button>
+  </section>
+
+  <section>
+    <h2>5 · Live activity</h2>
+    <ul id="activity"><li class="note">Loading …</li></ul>
+  </section>
+</main>
+
+<!-- The same ethers.js library that we used in the Hardhat console -->
+<script src="ethers.umd.min.js"></script>
+<script>
+// ---------------------------------------------------------------------------
+// 1. What the page needs to know about the contract: its ADDRESS and its ABI
+// ---------------------------------------------------------------------------
+const CONTRACT = "0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702";
+const HISTORY_FROM_BLOCK = 12243000; // shortly before the deployment, for the activity list
+
+const abi = [
+  "function owner() view returns (address)",
+  "function price() view returns (uint256)",
+  "function maxTickets() view returns (uint256)",
+  "function ticketsSold() view returns (uint256)",
+  "function saleOpen() view returns (bool)",
+  "function hasTicket(address) view returns (bool)",
+  "function seatsLeft() view returns (uint256)",
+  "function buyTicket() payable",
+  "function returnTicket()",
+  "function endSale()",
+  "function withdraw()",
+  "event TicketBought(address indexed buyer, uint256 ticketsSold)",
+  "event TicketReturned(address indexed buyer, uint256 ticketsSold)",
+  "event SaleEnded(uint256 ticketsSold)",
+  "event Withdrawn(address indexed owner, uint256 amount)",
+];
+
+const SEPOLIA_CHAIN_ID = 11155111n;
+const address = new URLSearchParams(location.search).get("address") || CONTRACT;
+const $ = (id) => document.getElementById(id);
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const txLink = (hash, text) => '<a target="_blank" href="https://sepolia.etherscan.io/tx/' + hash + '">' + text + "</a>";
+
+let provider;   // connection to the blockchain through MetaMask
+let signer;     // the connected account that signs and pays
+let me;         // address of the connected account
+let reader;     // contract object for free read calls
+let price;      // ticket price in wei, read from the contract
+
+function showStatus(html, isError = false) {
+  $("status").innerHTML = html;
+  $("status").className = isError ? "error" : "";
+}
+
+// ---------------------------------------------------------------------------
+// 2. Connection: MetaMask injects window.ethereum (no keys in this page)
+// ---------------------------------------------------------------------------
+function getProvider() {
+  if (!window.ethereum) {
+    $("warning").style.display = "block";
+    $("warning").textContent = "MetaMask was not found. Install it, and open this page " +
+      "through http(s):// (not by double-clicking the file).";
+    throw new Error("MetaMask not found");
+  }
+  if (!provider) provider = new ethers.BrowserProvider(window.ethereum);
+  return provider;
+}
+
+async function onSepolia() {
+  const network = await getProvider().getNetwork();
+  const ok = network.chainId === SEPOLIA_CHAIN_ID;
+  $("network").textContent = ok ? "Sepolia" : "chain " + network.chainId + " (not Sepolia)";
+  $("warning").style.display = ok ? "none" : "block";
+  if (!ok) $("warning").textContent = "MetaMask is not on Sepolia. Switch the network in MetaMask.";
+  return ok;
+}
+
+// ---------------------------------------------------------------------------
+// 3. READ the current state (free calls, no signature needed)
+// ---------------------------------------------------------------------------
+async function refresh() {
+  try {
+    if (!(await onSepolia())) return;
+    reader = reader || new ethers.Contract(address, abi, getProvider());
+    const [left, max, p, open, balance, owner] = await Promise.all([
+      reader.seatsLeft(), reader.maxTickets(), reader.price(), reader.saleOpen(),
+      getProvider().getBalance(address), reader.owner(),
+    ]);
+    price = p;
+    $("left").textContent = left;
+    $("max").textContent = max;
+    $("barFill").style.width = (Number(max - left) * 100 / Number(max)) + "%";
+    $("price").textContent = ethers.formatEther(p) + " SepoliaETH";
+    $("state").innerHTML = open ? '<span class="pill">open</span>' : '<span class="pill closed">ended</span>';
+    $("balance").textContent = ethers.formatEther(balance) + " SepoliaETH";
+    $("buyBtn").textContent = "Buy ticket (" + ethers.formatEther(p) + " ETH)";
+
+    if (me) {
+      const has = await reader.hasTicket(me);
+      $("mine").textContent = has ? "yes ✔" : "no";
+      // The buttons only help the user. Every rule is enforced by the contract itself,
+      // because anybody could write another page or use the console.
+      $("buyBtn").disabled = !open || has || left === 0n;
+      $("returnBtn").disabled = !open || !has;
+      const isOwner = me.toLowerCase() === owner.toLowerCase();
+      $("owner").style.display = isOwner ? "block" : "none";
+      $("endBtn").disabled = !open;
+      $("withdrawBtn").disabled = open || balance === 0n;
+    }
+  } catch (error) {
+    showStatus("Reading failed: " + (error.shortMessage || error.message), true);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. CONNECT the wallet (MetaMask asks the user for permission)
+// ---------------------------------------------------------------------------
+async function connect() {
+  try {
+    signer = await getProvider().getSigner();
+    me = await signer.getAddress();
+    $("account").textContent = me;
+    $("connectBtn").textContent = "Connected";
+    $("connectBtn").disabled = true;
+    await refresh();
+  } catch (error) {
+    showStatus("Connecting failed: " + (error.shortMessage || error.message), true);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 5. WRITE: send a transaction, wait for the block, show the result
+// ---------------------------------------------------------------------------
+async function send(label, action) {
+  for (const id of ["buyBtn", "returnBtn", "endBtn", "withdrawBtn"]) $(id).disabled = true;
+  try {
+    const writer = new ethers.Contract(address, abi, signer);
+    showStatus("Confirm the transaction in MetaMask …");
+    const tx = await action(writer);
+    showStatus("Sent. Waiting for a block (about 12 s) … " + txLink(tx.hash, "view on Etherscan"));
+    await tx.wait();
+    showStatus(label + " done. " + txLink(tx.hash, "Transaction on Etherscan"));
+  } catch (error) {
+    // A failed require() in the contract shows up here, e.g. "Sold out"
+    showStatus(label + " failed: " + (error.reason || error.shortMessage || error.message), true);
+  }
+  await refresh();
+}
+
+// ---------------------------------------------------------------------------
+// 6. LIVE ACTIVITY: past events once, then new events as they happen
+// ---------------------------------------------------------------------------
+const seen = new Set(); // events already shown (history and live listener can overlap)
+
+function addActivity(html, isNote = false, key = null) {
+  if (key) { if (seen.has(key)) return; seen.add(key); }
+  const list = $("activity");
+  list.querySelectorAll("li.note").forEach((li) => li.remove()); // remove "Loading …" or "No tickets sold yet."
+  const li = document.createElement("li");
+  li.innerHTML = html;
+  if (isNote) li.className = "note";
+  list.prepend(li);
+  while (list.children.length > 15) list.lastChild.remove();
+}
+
+function describe(name, args, hash) {
+  const link = txLink(hash, "tx");
+  if (name === "TicketBought") return "🎟️ " + short(args[0]) + " bought a ticket (" + args[1] + " sold) · " + link;
+  if (name === "TicketReturned") return "↩️ " + short(args[0]) + " returned a ticket (" + args[1] + " sold) · " + link;
+  if (name === "SaleEnded") return "🔒 Sale ended, " + args[0] + " ticket(s) sold · " + link;
+  if (name === "Withdrawn") return "💰 Owner withdrew " + ethers.formatEther(args[1]) + " ETH · " + link;
+  return name;
+}
+
+async function startActivity() {
+  if (!(await onSepolia())) return;
+  reader = reader || new ethers.Contract(address, abi, getProvider());
+  const names = ["TicketBought", "TicketReturned", "SaleEnded", "Withdrawn"];
+  try {
+    const lists = await Promise.all(names.map((n) => reader.queryFilter(reader.filters[n](), HISTORY_FROM_BLOCK)));
+    const past = lists.flat().sort((a, b) => a.blockNumber - b.blockNumber || a.index - b.index);
+    if (past.length === 0) addActivity("No tickets sold yet.", true);
+    for (const e of past) addActivity(describe(e.eventName, e.args, e.transactionHash), false, e.transactionHash + ":" + e.index);
+  } catch (error) {
+    addActivity("History not available here, showing new events only.", true);
+  }
+  for (const n of names) {
+    reader.on(n, (...params) => {
+      const payload = params[params.length - 1];
+      addActivity(describe(n, params.slice(0, -1), payload.log.transactionHash), false, payload.log.transactionHash + ":" + payload.log.index);
+      refresh();
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 7. Wire up the page
+// ---------------------------------------------------------------------------
+$("contractLink").textContent = short(address);
+$("contractLink").href = "https://sepolia.etherscan.io/address/" + address;
+$("connectBtn").onclick = connect;
+$("buyBtn").onclick = () => send("Purchase", (c) => c.buyTicket({ value: price }));
+$("returnBtn").onclick = () => send("Return", (c) => c.returnTicket());
+$("endBtn").onclick = () => send("End sale", (c) => c.endSale());
+$("withdrawBtn").onclick = () => send("Withdraw", (c) => c.withdraw());
+if (window.ethereum) {
+  window.ethereum.on?.("chainChanged", () => location.reload());
+  window.ethereum.on?.("accountsChanged", () => location.reload());
+}
+refresh().then(startActivity).catch(() => {});
+</script>
+</body>
+</html>
