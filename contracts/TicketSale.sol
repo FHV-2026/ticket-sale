@@ -8,7 +8,7 @@ pragma solidity ^0.8.24;
 
 contract TicketSale {
 
-    // 1. State: what the contract remembers on the blockchain
+    // State: what the contract remembers on the blockchain
     address public immutable owner;      
     uint256 public immutable price;      // price of one ticket in wei
     uint256 public immutable maxTickets; 
@@ -17,13 +17,13 @@ contract TicketSale {
     bool public saleOpen = true;         
     mapping(address => bool) public hasTicket; // who holds a ticket
 
-    // 2. Events: public log entries that the frontend can listen to
+    // Events: public log entries that the frontend can listen to
     event TicketBought(address indexed buyer, uint256 ticketsSold);
     event TicketReturned(address indexed buyer, uint256 ticketsSold);
     event SaleEnded(uint256 ticketsSold);
     event Withdrawn(address indexed owner, uint256 amount);
 
-    // 3. Constructor: runs once at deployment
+    //Constructor: runs once at deployment
     constructor(uint256 _price, uint256 _maxTickets) {
         require(_price > 0, "Price must be above zero");
         require(_maxTickets > 0, "Need at least one seat");
@@ -32,13 +32,13 @@ contract TicketSale {
         maxTickets = _maxTickets;
     }
 
-    // 4. Modifier: reusable check "only the owner may do this"
+    // Modifier: reusable check "only the owner may do this"
     modifier onlyOwner() {
         require(msg.sender == owner, "Only the owner");
         _;
     }
 
-    // 5. Buy a ticket
+    // Buy a ticket
     function buyTicket() external payable {
         require(saleOpen, "Sale has ended");
         require(msg.value == price, "Send exactly the ticket price");
@@ -50,8 +50,8 @@ contract TicketSale {
         emit TicketBought(msg.sender, ticketsSold);
     }
 
-    // 6. Return a ticket and get the money back
-    //    Order: check -> update state -> send money (protects against re-entrancy)
+    // Return a ticket and get the money back
+    // Order: check -> update state -> send money (protects against re-entrancy)
     function returnTicket() external {
         require(saleOpen, "Sale has ended");
         require(hasTicket[msg.sender], "You have no ticket");
@@ -65,15 +65,15 @@ contract TicketSale {
     }
 
 
-    // 7. Owner ends the sale: no more buying or returning
+    // Owner ends the sale: no more buying or returning
     function endSale() external onlyOwner {
         require(saleOpen, "Sale already ended");
         saleOpen = false;
         emit SaleEnded(ticketsSold);
     }
 
-    // 8. Owner withdraws the money, only after the sale has ended
-    //    (otherwise refunds could fail because the money is gone)
+    // Owner withdraws the money, only after the sale has ended
+    // (otherwise refunds could fail because the money is gone)
     function withdraw() external onlyOwner {
         require(!saleOpen, "End the sale first");
         uint256 amount = address(this).balance;
@@ -84,7 +84,7 @@ contract TicketSale {
         emit Withdrawn(owner, amount);
     }
 
-    // 9. Helper for the frontend: how many seats are still free?
+    // Helper for the frontend: how many seats are still free?
 
     function seatsLeft() external view returns (uint256) {
         return maxTickets - ticketsSold;
