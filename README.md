@@ -5,7 +5,7 @@ A small decentralised app on the Ethereum test network **Sepolia** that sells a 
 | | |
 |---|---|
 | **Live frontend** | https://irsad03.github.io/Blockchain-Coding-Task/ |
-| **Pitch video** | 
+| **Pitch video** | [Watch in the browser](https://irsad03.github.io/Blockchain-Coding-Task/TicketSale.mp4) · [file in the repo](docs/TicketSale.mp4) |
 | **Contract on Etherscan** | [0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702](https://sepolia.etherscan.io/address/0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702) |
 | **ABI** | [`abi/TicketSale.json`](abi/TicketSale.json) |
 
@@ -151,6 +151,7 @@ abi/TicketSale.json               ABI of the contract
 docs/index.html                   frontend (served by GitHub Pages)
 docs/ethers.umd.min.js            ethers.js v6 library used by the frontend
 docs/ethers.LICENSE.md            MIT licence of ethers.js
+docs/TicketSale.mp4               pitch video
 hardhat.config.ts                 Hardhat configuration (Sepolia via Infura)
 .env.example                      template for the two secrets – the real .env is never committed
 ```
