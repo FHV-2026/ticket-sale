@@ -6,7 +6,7 @@ A small decentralised app on the Ethereum test network **Sepolia** that sells a 
 |---|---|
 | **Live frontend** | https://irsad03.github.io/Blockchain-Coding-Task/ |
 | **Pitch video** | [Watch in the browser](https://irsad03.github.io/Blockchain-Coding-Task/TicketSale.mp4) · [file in the repo](docs/TicketSale.mp4) |
-| **Contract on Etherscan** | [0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702](https://sepolia.etherscan.io/address/0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702) |
+| **Contract on Etherscan** | [0x44c206CB955d726eBBD783131A924e0CEba84787](https://sepolia.etherscan.io/address/0x44c206CB955d726eBBD783131A924e0CEba84787) |
 | **ABI** | [`abi/TicketSale.json`](abi/TicketSale.json) |
 
 ## Team
@@ -38,12 +38,13 @@ The contract replaces the organiser's list with public rules that nobody can cha
 
 | | |
 |---|---|
-| Contract address | `0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702` |
+| Contract address | `0x44c206CB955d726eBBD783131A924e0CEba84787` |
 | Network | Sepolia (chain ID 11155111) |
 | Owner | `0x752b0e16F2333fc76Bf563B39bA4151b4B437FFF` |
 | Price per ticket | 0.001 ETH |
 | Number of seats | 30 |
-| Deployment transaction | [`0x2e521ef8…41cc26`](https://sepolia.etherscan.io/tx/0x2e521ef8990577aa465ee05549c9552f0d0fd3e3a80ad175cefaf4372f41cc26) |
+| Deployment transaction | [`0x2f010774…9c37ae`](https://sepolia.etherscan.io/tx/0x2f010774d732f2d010f4f9844cda79e6065ccc4ab801c4a0d22276083f9c37ae) (block 12255773, 2 December 2026) |
+| Previous deployment | [`0x08A148A6…0d702`](https://sepolia.etherscan.io/address/0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702) – first version, shown in the pitch video; replaced by a fresh contract with all 30 seats free for the class |
 | Compiler | Solidity 0.8.34, EVM target `paris` |
 
 ## How to use it
@@ -66,7 +67,7 @@ npx hardhat console --network sepolia
 
 ```js
 const { ethers } = await network.connect();
-const sale = await ethers.getContractAt("TicketSale", "0x08A148A6A06187d6d03C146ecFd3EF9A11d0d702");
+const sale = await ethers.getContractAt("TicketSale", "0x44c206CB955d726eBBD783131A924e0CEba84787");
 await sale.seatsLeft();                                              // free seats
 const tx = await sale.buyTicket({ value: ethers.parseEther("0.001") });
 await tx.wait();
@@ -87,6 +88,23 @@ npx serve docs                          # frontend on http://localhost:3000
 ```
 
 To use the frontend with another deployment, open it with `?address=0xYourContract`.
+
+### Start a new sale (redeploy)
+
+`endSale()` is final – there is no function to reopen a sale. A new sale therefore means a new contract with a new address. The old contract stays on Sepolia unchanged.
+
+1. Fill in `.env` with `PRIVATE_KEY` and `INFURA_API_KEY` of a **test** account that has some SepoliaETH. This account becomes the owner of the new contract.
+2. Optional: change the price or the number of seats in `ignition/modules/TicketSale.ts` (default values of `price` and `maxTickets`).
+3. Deploy a fresh contract. `--reset` makes Ignition forget the previous deployment in `ignition/deployments/chain-11155111/`. Confirm both questions with `y`:
+   ```bash
+   npx hardhat ignition deploy ignition/modules/TicketSale.ts --network sepolia --reset
+   ```
+4. Take the new address from the terminal output or from `ignition/deployments/chain-11155111/deployed_addresses.json`, and the block number of the deployment from Etherscan.
+5. In `docs/index.html`, set `CONTRACT` to the new address and `HISTORY_FROM_BLOCK` to a block shortly before the deployment.
+6. In this README, replace the old address (table at the top, *Deployment on Sepolia*, console example) and the deployment transaction.
+7. Commit and push. GitHub Pages shows the new contract after one or two minutes.
+
+To try a new contract without changing any file, open the frontend with `?address=0xNewContract`.
 
 ## Contract interface
 
