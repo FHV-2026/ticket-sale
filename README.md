@@ -4,8 +4,8 @@ A small decentralised app on the Ethereum test network **Sepolia** that sells a 
 
 | | |
 |---|---|
-| **Live frontend** | https://irsad03.github.io/Blockchain-Coding-Task/ |
-| **Pitch video** | [Watch in the browser](https://irsad03.github.io/Blockchain-Coding-Task/TicketSale.mp4) · [file in the repo](docs/TicketSale.mp4) |
+| **Live frontend** | https://fhv-2026.github.io/ticket-sale/ |
+| **Pitch video** | [Watch in the browser](https://fhv-2026.github.io/ticket-sale/TicketSale.mp4) · [file in the repo](docs/TicketSale.mp4) |
 | **Contract on Etherscan** | [0x44c206CB955d726eBBD783131A924e0CEba84787](https://sepolia.etherscan.io/address/0x44c206CB955d726eBBD783131A924e0CEba84787) |
 | **ABI** | [`abi/TicketSale.json`](abi/TicketSale.json) |
 
@@ -52,7 +52,7 @@ The contract replaces the organiser's list with public rules that nobody can cha
 ### In the browser (easiest)
 
 1. Install [MetaMask](https://metamask.io), switch it to **Sepolia** and get some SepoliaETH from a faucet.
-2. Open the [live frontend](https://irsad03.github.io/Blockchain-Coding-Task/).
+2. Open the [live frontend](https://fhv-2026.github.io/ticket-sale/).
 3. Click **Connect MetaMask**.
 4. Click **Buy ticket** and confirm the payment of 0.001 SepoliaETH in MetaMask. After about 12 seconds (one Sepolia block) the page shows *Your ticket: yes ✔* and the purchase appears under *Live activity*.
 5. Changed your mind? Click **Return ticket (refund)** – you get the 0.001 SepoliaETH back (minus the gas fee of the transaction).
@@ -77,8 +77,8 @@ await sale.hasTicket("0xYourAddress");                               // true
 ### Run the project yourself
 
 ```bash
-git clone https://github.com/Irsad03/Blockchain-Coding-Task.git
-cd Blockchain-Coding-Task
+git clone https://github.com/FHV-2026/ticket-sale.git
+cd ticket-sale
 npm install
 npx hardhat build                       # compile the contract
 npx hardhat test                        # run the 10 tests
